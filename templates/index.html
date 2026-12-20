@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TripSplit · Shared trip expenses</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="/">trip<span>split</span></a><span class="header-note">A little less maths between friends.</span></header>
+<main class="wrap">
+  <section class="welcome">
+    <p class="kicker">GOOD TRIPS, CLEAR ACCOUNTS</p>
+    <h1>Keep the memories.<br><em>Lose the bill confusion.</em></h1>
+    <p class="intro">One place for the cabs, meals and little things everyone shares.</p>
+  </section>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  <section class="columns">
+    <article class="paper create-card">
+      <p class="kicker">START SOMETHING NEW</p><h2>Create a trip</h2>
+      <form action="{{ url_for('create_trip') }}" method="post">
+        <label for="trip-name">Trip name</label>
+        <input id="trip-name" name="name" placeholder="e.g. Arunachal, December '26" required>
+        <label for="friends">Who's coming?</label>
+        <textarea id="friends" name="participants" rows="4" placeholder="Aarav, Bhavya, Charan, Diya" required></textarea>
+        <p class="help">Separate names with commas. Add at least two friends.</p>
+        <button class="button" type="submit">Create trip <span>↗</span></button>
+      </form>
+    </article>
+    <article class="paper history-card">
+      <p class="kicker">BACK ON THE ROAD</p><h2>Past trips</h2>
+      {% if trips %}
+        <div class="trip-list">
+        {% for trip in trips %}
+          <a class="trip-item" href="{{ url_for('trip_page', trip_id=trip.id) }}">
+            <span class="trip-stamp">↗</span><span class="trip-name"><strong>{{ trip.name }}</strong><small>Started {{ trip.created_at }}</small></span><span class="arrow">→</span>
+          </a>
+        {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state"><span>✳</span><p>No trips just yet.</p><small>Your first one can start on the left.</small></div>
+      {% endif %}
+    </article>
+  </section>
+  <footer>Made for the group chat that actually goes places.</footer>
+</main>
+</body>
+</html>

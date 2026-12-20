@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ trip.name }} · TripSplit</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="/">trip<span>split</span></a><a class="header-link" href="/">← All trips</a></header>
+<main class="wrap trip-wrap">
+  <div class="trip-top"><div><p class="kicker">THE TRIP SO FAR</p><h1>{{ trip.name }}</h1><p class="intro">{{ data.people|length }} friends · shared expenses, sorted.</p></div><div class="total-note"><small>TOTAL SPENT</small><strong>₹{{ data.total }}</strong></div></div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  <section class="summary-strip">
+    <div><small>Total spent</small><strong>₹{{ data.total }}</strong></div>
+    <div><small>People</small><strong>{{ data.people|length }}</strong></div>
+    <div><small>Transfers left</small><strong>{{ data.settlements|length }}</strong></div>
+  </section>
+  <section class="columns trip-columns">
+    <article class="paper">
+      <p class="kicker">ADD TO THE TAB</p><h2>New expense</h2>
+      <form action="{{ url_for('add_expense', trip_id=trip.id) }}" method="post">
+        <label for="expense-title">What was it?</label><input id="expense-title" name="title" placeholder="Dinner, cab, homestay…" required>
+        <label for="amount">Amount (₹)</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="450.00" required>
+        <label for="paid-by">Who paid?</label><select id="paid-by" name="paid_by" required>{% for person in data.people %}<option value="{{ person.id }}">{{ person.name }}</option>{% endfor %}</select>
+        <fieldset><legend>Who shared this expense?</legend><p class="help">Tick only the friends who took part.</p>
+          <div class="check-grid">{% for person in data.people %}<label class="check"><input type="checkbox" name="participants" value="{{ person.id }}" checked><span>{{ person.name }}</span></label>{% endfor %}</div>
+        </fieldset>
+        <button class="button" type="submit">Save expense <span>↗</span></button>
+      </form>
+    </article>
+    <article class="paper">
+      <p class="kicker">WHERE EVERYONE STANDS</p><h2>Balances</h2><p class="help">Paid out minus their share of the expenses.</p>
+      <div class="balance-list">
+      {% for person in data.summary %}
+        <div class="balance">
+          <span class="initial">{{ person.name[0]|upper }}</span>
+          <span class="balance-name"><strong>{{ person.name }}</strong><small>Paid ₹{{ person.paid }} · Share ₹{{ person.share }}</small></span>
+          <span class="balance-amount {% if person.net_paise > 0 %}good{% elif person.net_paise < 0 %}owed{% endif %}">{% if person.net_paise > 0 %}+{% elif person.net_paise < 0 %}−{% endif %}₹{{ person.net }}<small>{{ person.status }}</small></span>
+        </div>
+      {% endfor %}
+      </div>
+    </article>
+  </section>
+  <section class="paper section-gap">
+    <div class="section-title"><div><p class="kicker">THE EASY WAY TO SETTLE</p><h2>Suggested transfers</h2></div><span class="mini-note">Fewer back-and-forths</span></div>
+    {% if data.settlements %}
+      {% for item in data.settlements %}
+        <div class="transfer"><span class="transfer-dot">{{ loop.index }}</span><span><strong>{{ item.payer }}</strong> pays <strong>{{ item.receiver }}</strong></span><b>₹{{ item.amount }}</b></div>
+      {% endfor %}
+    {% else %}<p class="empty-line">All square. Nothing to transfer right now.</p>{% endif %}
+  </section>
+  <section class="paper section-gap">
+    <p class="kicker">MARK A REPAYMENT</p><h2>Record a payment</h2>
+    <p class="help">Use this when someone pays back all or part of what they owe.</p>
+    <form class="payment-form" action="{{ url_for('add_payment', trip_id=trip.id) }}" method="post">
+      <div><label for="payer">Paid by</label><select id="payer" name="payer_id" required>{% for person in data.people %}<option value="{{ person.id }}">{{ person.name }}</option>{% endfor %}</select></div>
+      <div><label for="receiver">Paid to</label><select id="receiver" name="receiver_id" required>{% for person in data.people %}<option value="{{ person.id }}">{{ person.name }}</option>{% endfor %}</select></div>
+      <div><label for="payment-amount">Amount (₹)</label><input id="payment-amount" name="amount" type="number" min="0.01" step="0.01" placeholder="300.00" required></div>
+      <div><label for="payment-note">Note (optional)</label><input id="payment-note" name="note" placeholder="Part payment for dinner"></div>
+      <button class="button" type="submit">Record payment <span>↗</span></button>
+    </form>
+    {% if data.payments %}
+      <h3 class="subheading">Payment history</h3>
+      {% for payment in data.payments %}
+        <div class="history-row"><span><strong>{{ payment.payer }}</strong> paid <strong>{{ payment.receiver }}</strong><small>{{ payment.note or "Repayment" }} · {{ payment.created_at }}</small></span><b>₹{{ payment.amount }}</b></div>
+      {% endfor %}
+    {% else %}<p class="empty-line">No repayments recorded yet.</p>{% endif %}
+  </section>
+  <section class="paper section-gap">
+    <div class="section-title"><div><p class="kicker">EVERY STOP, EVERY BILL</p><h2>Expense history</h2></div><span class="mini-note">{{ data.expenses|length }} entries</span></div>
+    {% if data.expenses %}
+      {% for expense in data.expenses %}
+        <div class="expense-history"><div><strong>{{ expense.title }}</strong><small>Paid by {{ expense.paid_by }} · {{ expense.created_at }}</small><small>Shared by {% for name, share in expense.shares %}{{ name }} (₹{{ share }}){% if not loop.last %}, {% endif %}{% endfor %}</small></div><b>₹{{ expense.amount }}</b></div>
+      {% endfor %}
+    {% else %}<p class="empty-line">No expenses added yet. Add the first one above.</p>{% endif %}
+  </section>
+  <footer>trip<span>split</span> · Good trips, clear accounts.</footer>
+</main>
+</body>
+</html>
