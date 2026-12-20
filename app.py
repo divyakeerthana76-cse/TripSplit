@@ -316,6 +316,8 @@ def not_found(_error):
     return render_template("404.html"), 404
 
 
+# Create database tables when the application starts
+init_db()
+
 if __name__ == "__main__":
-    init_db()
     app.run(debug=True)
